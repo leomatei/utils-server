@@ -1,0 +1,25 @@
+version: "3.8"
+
+services:
+  webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    ports:
+      - "8080:8080"
+    volumes:
+      - openwebui-data:/app/backend/data  # <-- persist data
+    restart: unless-stopped
+
+  nginx:
+    image: nginx
+    container_name: nginx-proxy
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+volumes:
+  openwebui-data:   # <-- define the volume
