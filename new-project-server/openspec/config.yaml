@@ -1,0 +1,36 @@
+schema: spec-driven
+
+context: |
+  Project: Wyse home server (new-project-server) — personal always-on gateway.
+  Hardware: Dell Wyse 5060 (often 4 GB RAM, 8 GB eMMC — OS on USB SSD), external HDD,
+  OnePlus 8 (home LLM + gym files, no SIM), personal phone as remote client.
+  Free/self-hosted only for v1; no paid SaaS required.
+  Security: Tailscale-only remote access; no router port forwards; OnePlus API LAN/USB only.
+  Wyse hosts: reverse proxy (Caddy/Nginx), Filebrowser on external HDD, gym Web UI, Tailscale.
+  OnePlus hosts: local small LLM API, gym bot API, meals.csv / workouts.csv / gym images on phone storage.
+  Shared HDD stays clean — only cross-device share files; gym data must not live on that share tree.
+  Prefer lightweight gym UI over full Open WebUI on 4 GB RAM.
+  WhatsApp out of scope for v1; browser Web UI over Tailscale (Telegram optional later).
+  Image chat: upload/store first; local vision/calorie-from-photo deferred.
+  Handover brief: ../README.md (relative to openspec/) — treat as product brief until specs exist.
+
+rules:
+  proposal:
+    - Keep proposals under ~500 words unless the change spans multiple subsystems.
+    - Always state hardware target (Wyse / OnePlus / client) and what is out of scope.
+    - Call out RAM/disk constraints when proposing services on the Wyse.
+  specs:
+    - Separate cloud-storage concerns from gym-bot concerns; do not mix data ownership.
+    - Document trust boundaries (Tailscale → Wyse → LAN/USB → OnePlus).
+  tasks:
+    - Tag tasks by host: wyse | oneplus | client | docs.
+    - Prefer incremental build order: OS/access → Filebrowser → OnePlus API → gym UI proxy.
+
+operations:
+  apply:
+    guidance:
+      - Do not expose services on the public internet; assume Tailscale or equivalent.
+      - Do not place gym CSVs or gym images on the shared external HDD root.
+  archive:
+    guidance:
+      - Summarize which host(s) changed and any security boundary updates.

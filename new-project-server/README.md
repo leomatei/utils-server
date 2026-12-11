@@ -4,6 +4,29 @@ Planning notes for a personal always-on home server based on a **Dell Wyse 5060*
 
 This folder is a handover from the design conversation. It is **not** implemented software yet — use it as the brief when building.
 
+## OpenSpec
+
+This project is set up for [OpenSpec](https://openspec.dev/) (spec-driven development for AI coding assistants).
+
+| Path | Purpose |
+|------|---------|
+| `openspec/config.yaml` | Project constraints for agents (hardware, security, data ownership) |
+| `openspec/specs/` | Living specs (empty until first change is archived) |
+| `openspec/changes/` | In-progress change proposals |
+| `.agents/skills/` | Cursor OpenSpec workflow skills (project-scoped) |
+
+**CLI (dev machine):** install once with `curl -fsSL https://openspec.dev/cli/install.sh | sh`, then ensure `~/.local/bin` is on `PATH`.
+
+**Useful commands** (from `new-project-server/`):
+
+```bash
+openspec status
+openspec new change <name>
+# In Cursor chat: /openspec-propose "…" or ask the openspec skill
+```
+
+Restart Cursor after pulling so project skills refresh.
+
 ---
 
 ## Goals
