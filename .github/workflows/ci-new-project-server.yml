@@ -1,0 +1,39 @@
+# Lightweight checks for new-project-server PRs (runs on GitHub-hosted runners).
+
+name: CI new-project-server
+
+on:
+  pull_request:
+    paths:
+      - "new-project-server/**"
+      - ".github/workflows/ci-new-project-server.yml"
+      - ".github/workflows/deploy-production.yml"
+  push:
+    branches:
+      - main
+      - production
+    paths:
+      - "new-project-server/**"
+      - ".github/workflows/ci-new-project-server.yml"
+      - ".github/workflows/deploy-production.yml"
+
+jobs:
+  validate:
+    name: Validate deploy assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck deploy script
+        uses: ludeeus/action-shellcheck@2.0.0
+        with:
+          scandir: new-project-server/deploy
+          severity: warning
+
+      - name: Compose file present
+        run: |
+          set -euo pipefail
+          test -f new-project-server/docker-compose.yml
+          test -f new-project-server/deploy/deploy.sh
+          test -x new-project-server/deploy/deploy.sh || chmod +x new-project-server/deploy/deploy.sh
+          docker compose -f new-project-server/docker-compose.yml config >/dev/null

@@ -1,0 +1,55 @@
+# Wyse host services for new-project-server.
+# Gym LLM/CSV data stays on the OnePlus — not on the shared HDD.
+#
+# Required host paths (see STEP_BY_STEP.md):
+#   /mnt/hdd/share  → external HDD share root
+#
+# Copy .env.example to .env and adjust before first deploy.
+
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.31.2
+    container_name: wyse-filebrowser
+    restart: unless-stopped
+    user: "${FILEBROWSER_UID:-1000}:${FILEBROWSER_GID:-1000}"
+    environment:
+      FB_ADDRESS: 0.0.0.0
+      FB_PORT: "8080"
+      FB_ROOT: /srv
+      FB_DATABASE: /database/filebrowser.db
+      FB_NOAUTH: "false"
+    volumes:
+      - ${HDD_SHARE_PATH:-/mnt/hdd/share}:/srv
+      - filebrowser-db:/database
+    ports:
+      # Bound to loopback by default — expose via Caddy / Tailscale Serve, not the LAN.
+      - "127.0.0.1:8080:8080"
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: wyse-caddy
+    restart: unless-stopped
+    depends_on:
+      - filebrowser
+    ports:
+      - "127.0.0.1:8088:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Placeholder until the gym Web UI is implemented.
+  # Deploy still rebuilds/restarts it so the pipeline is ready.
+  gym-ui:
+    image: nginx:1.27-alpine
+    container_name: wyse-gym-ui
+    restart: unless-stopped
+    volumes:
+      - ./deploy/gym-ui-placeholder:/usr/share/nginx/html:ro
+    ports:
+      - "127.0.0.1:3000:80"
+
+volumes:
+  filebrowser-db:
+  caddy-data:
+  caddy-config:
