@@ -27,6 +27,14 @@ openspec new change <name>
 
 Restart Cursor after pulling so project skills refresh.
 
+## Make it usable
+
+There is a full ops guide here:
+
+**→ [STEP_BY_STEP.md](./STEP_BY_STEP.md)** — phases 0–7 from USB OS install through Tailscale, Filebrowser, OnePlus gym API/LLM, Web UI, images, and hardening.
+
+The short “Suggested build order” below is only a summary of that guide.
+
 ---
 
 ## Goals
@@ -226,6 +234,8 @@ Likely **non-zero** cost only if hardware is missing (USB SSD, optional RAM upgr
 ---
 
 ## Suggested build order
+
+See **[STEP_BY_STEP.md](./STEP_BY_STEP.md)** for commands and tests. Summary:
 
 1. Install light Linux on Wyse (USB SSD); ethernet; mount external HDD.
 2. Install Tailscale; confirm personal phone can SSH/HTTP to Wyse off-LAN.
