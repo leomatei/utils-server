@@ -31,7 +31,15 @@ Restart Cursor after pulling so project skills refresh.
 
 There is a full ops guide here:
 
-**→ [STEP_BY_STEP.md](./STEP_BY_STEP.md)** — phases 0–7 from USB OS install through Tailscale, Filebrowser, OnePlus gym API/LLM, Web UI, images, and hardening.
+**→ [STEP_BY_STEP.md](./STEP_BY_STEP.md)** — phases 0–8 from USB OS install through Tailscale, Filebrowser, OnePlus gym API/LLM, Web UI, images, hardening, and **CI/CD deploy**.
+
+### CI/CD (production)
+
+Push/merge to the **`production`** branch runs `.github/workflows/deploy-production.yml` on a **self-hosted runner on the Wyse** (`self-hosted`, `linux`, `wyse`), which executes `deploy/deploy.sh` (`docker compose up -d --build`).
+
+- Stack: `docker-compose.yml` (Filebrowser + Caddy + gym UI placeholder)  
+- Setup: **STEP_BY_STEP.md phase 8**  
+- PR checks: `.github/workflows/ci-new-project-server.yml`
 
 The short “Suggested build order” below is only a summary of that guide.
 
@@ -244,6 +252,7 @@ See **[STEP_BY_STEP.md](./STEP_BY_STEP.md)** for commands and tests. Summary:
 5. On Wyse: gym Web UI + proxy `/gym` → OnePlus; test from personal phone over Tailscale.
 6. Add image upload path to phone storage.
 7. Harden: MFA, ACLs, bind addresses, updates, backups of phone gym data (optional sync to a **non-share** folder — still not the clean shared HDD tree unless you explicitly want a private backup location).
+8. Install Docker + GitHub Actions self-hosted runner on the Wyse; push to `production` to rebuild/restart.
 
 ---
 

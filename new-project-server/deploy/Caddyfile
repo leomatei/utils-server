@@ -1,0 +1,25 @@
+# Local reverse proxy on the Wyse (loopback). Prefer Tailscale Serve in front:
+#   sudo tailscale serve --bg --https=443 http://127.0.0.1:8088
+#
+# Paths:
+#   /cloud → Filebrowser
+#   /gym   → gym Web UI (placeholder until real UI exists)
+
+:80 {
+	handle_path /cloud* {
+		reverse_proxy filebrowser:8080
+	}
+
+	handle /gym* {
+		uri strip_prefix /gym
+		reverse_proxy gym-ui:80
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	handle {
+		respond "wyse gateway — use /cloud or /gym" 200
+	}
+}

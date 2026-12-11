@@ -23,6 +23,7 @@ Costs: **$0 software** if you already have the hardware (Wyse, OnePlus 8, ethern
 | 5. OnePlus LLM + gym API | OnePlus | Wyse can `curl` health + chat |
 | 6. Gym Web UI + proxy | Wyse | Chat from personal phone over Tailscale |
 | 7. Images + harden | Both | Upload works; MFA/ACLs on |
+| 8. CI/CD deploy | Wyse + GitHub | Push to `production` rebuilds/restarts stack |
 
 ---
 
@@ -264,12 +265,104 @@ Prefer a **small** UI on 4 GB RAM. Full Open WebUI on the Wyse is optional only 
 
 ---
 
+## Phase 8 — CI/CD: push `production` → rebuild & restart on Wyse
+
+**Goal:** every push (or merge) to the `production` branch rebuilds and restarts the Wyse Docker stack. No router ports opened — the Wyse runs a **self-hosted GitHub Actions runner** that pulls jobs outbound.
+
+### What is already in the repo
+
+| Path | Role |
+|------|------|
+| `.github/workflows/deploy-production.yml` | On push to `production`, runs deploy on runner labels `self-hosted, linux, wyse` |
+| `.github/workflows/ci-new-project-server.yml` | PR/main checks (shellcheck + compose config) on GitHub-hosted runners |
+| `new-project-server/deploy/deploy.sh` | `docker compose up -d --build` |
+| `new-project-server/docker-compose.yml` | Filebrowser + Caddy + gym UI placeholder |
+
+The OnePlus gym API is **not** restarted by this pipeline (it lives on the phone).
+
+### 8a. One-time: Docker on the Wyse
+
+```bash
+# Debian/Ubuntu — follow current Docker Engine install docs, then:
+sudo usermod -aG docker "$USER"
+# log out/in, then:
+docker compose version
+```
+
+Create the HDD share path and env file:
+
+```bash
+sudo mkdir -p /mnt/hdd/share
+cd /path/to/utils-server/new-project-server   # after you clone the repo once
+cp .env.example .env
+nano .env   # set HDD_SHARE_PATH, UID/GID
+```
+
+Manual smoke deploy:
+
+```bash
+bash deploy/deploy.sh
+curl -fsS http://127.0.0.1:8088/healthz
+```
+
+First time Filebrowser may need an admin user (see [Filebrowser docs](https://filebrowser.org/) for `filebrowser users add` via `docker compose exec`, or set credentials through its bootstrap env if you customize the compose file).
+
+### 8b. One-time: self-hosted runner on the Wyse
+
+1. GitHub → repo **Settings → Actions → Runners → New self-hosted runner**.
+2. Choose Linux x64; follow the download/config commands **on the Wyse**.
+3. When prompted for labels, include: `wyse` (in addition to defaults). The workflow needs: `self-hosted`, `linux`, `wyse`.
+4. Install as a service so it survives reboot:
+
+   ```bash
+   sudo ./svc.sh install
+   sudo ./svc.sh start
+   ```
+
+5. Confirm the runner shows **Idle** in the GitHub UI.
+
+Security notes:
+
+- Prefer a fine-grained / classic PAT only if the installer asks; use GitHub’s runner registration token from the UI.
+- The runner can execute whatever is in the workflow — keep the repo private or review PRs before merging to `production`.
+- Do **not** use `pull_request` from forks to deploy; this workflow only listens to `production` pushes + `workflow_dispatch`.
+
+### 8c. Create and use the `production` branch
+
+```bash
+# from a machine with git access (after this PR is on main):
+git checkout main
+git pull
+git checkout -b production
+git push -u origin production
+```
+
+Later workflow:
+
+1. Develop on a feature branch / `main`.  
+2. When ready to go live: merge into `production` (PR or fast-forward) and push.  
+3. GitHub Actions job **Deploy production (Wyse)** runs on the Wyse runner → `deploy.sh` → containers rebuilt/restarted.  
+4. Or: Actions tab → **Deploy production (Wyse)** → **Run workflow**.
+
+**Test:** change the gym placeholder HTML, merge to `production`, wait for the green check, refresh `http://127.0.0.1:8088/gym/` on the Wyse (or via Tailscale Serve).
+
+### 8d. Tailscale Serve in front (recommended)
+
+```bash
+sudo tailscale serve --bg --https=443 http://127.0.0.1:8088
+```
+
+Then from your personal phone on Tailscale: open the Wyse MagicDNS URL → `/cloud` and `/gym`.
+
+---
+
 ## Day-to-day use
 
 1. Leave Wyse on + ethernet; OnePlus charging + Wi‑Fi.  
 2. On personal phone: enable Tailscale.  
 3. Open cloud URL → manage shared HDD files.  
-4. Open gym URL → log meals/workouts / chat with the bot.
+4. Open gym URL → log meals/workouts / chat with the bot.  
+5. Ship updates: merge to `production` → Actions deploys on the Wyse automatically.
 
 ---
 

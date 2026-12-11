@@ -1,0 +1,51 @@
+# Deploy Wyse home-server stack when production is updated.
+# Requires a self-hosted GitHub Actions runner on the Wyse with labels:
+#   self-hosted, linux, wyse
+# See new-project-server/STEP_BY_STEP.md phase 8.
+
+name: Deploy production (Wyse)
+
+on:
+  push:
+    branches:
+      - production
+    paths:
+      - "new-project-server/**"
+      - ".github/workflows/deploy-production.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production-wyse
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Rebuild and restart on Wyse
+    runs-on: [self-hosted, linux, wyse]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout production
+        uses: actions/checkout@v4
+        with:
+          ref: production
+          fetch-depth: 1
+
+      - name: Deploy (compose up --build)
+        run: bash new-project-server/deploy/deploy.sh
+        env:
+          DEPLOY_BRANCH: production
+
+      - name: Smoke check gateway
+        run: |
+          set -euo pipefail
+          for i in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 3 http://127.0.0.1:8088/healthz; then
+              echo
+              echo "gateway OK"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "gateway healthz failed after retries" >&2
+          docker compose -f new-project-server/docker-compose.yml ps || true
+          exit 1
